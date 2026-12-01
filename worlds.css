@@ -1603,3 +1603,15 @@ kbd{font:600 12px var(--mono);padding:1px 6px;border-radius:5px;box-shadow:inset
 .bi-weak{display:inline-block;margin-left:10px;font:700 13px var(--font);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--inset);color:var(--warn);vertical-align:middle}
 .ctx-old{display:block;margin-top:2px;font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
 .op-pass{font-style:normal;color:var(--warn)}
+
+/* Avant l'ouverture US (preo.js) */
+.pre-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.pre-st{font-weight:600;color:var(--muted)}.pre-st.warn{color:#FF8A3D}.pre-st.on{color:var(--up)}
+.pre-btn{font:inherit;font-size:13px;padding:4px 12px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.12));background:var(--inset);color:var(--text);cursor:pointer}.pre-btn:disabled{opacity:.6;cursor:wait}
+.pre-t{width:100%;border-collapse:collapse;font-size:14.5px}
+.pre-t th{text-align:right;font-weight:500;color:var(--muted);font-size:12.5px;padding:4px 8px}.pre-t th:first-child{text-align:left}
+.pre-t td{text-align:right;padding:6px 8px;border-top:1px solid var(--line,rgba(255,255,255,.07));white-space:nowrap}.pre-t td:first-child{text-align:left}
+.pre-t td b{font-size:15.5px}.pre-pts{display:block;font-size:12px;opacity:.75}
+.pre-k{color:var(--muted);font-size:12px}.pre-px{font-weight:600}.pre-na{color:var(--muted);text-align:left!important}
+.pre-live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-left:4px;vertical-align:middle}
+.pre-ft{font-size:12px;color:var(--muted);margin-top:6px}

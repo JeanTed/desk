@@ -83,6 +83,13 @@ def seance(bars, now):
            "c": round(sel[-1][4], 2), "v": int(sum((x[5] if len(x) > 5 else 0) for x in sel)), "t0": int(start.timestamp() * 1000)}
     if before:
         out["pc"] = round(before[-1][4], 2)
+        # ≈ règlement de la veille : clôture de la bougie 15 h 45–16 h (New York) = fixing CME de 15 h, heure de Chicago,
+        # prix de référence des limites de variation (−7 %, −13 %, −20 %)
+        jour = before[-1][0].astimezone(ny).date()
+        regl = [b for b in before if b[0].astimezone(ny).date() == jour and b[0].astimezone(ny).hour * 60 + b[0].astimezone(ny).minute < 16 * 60]
+        if regl:
+            out["st"] = round(regl[-1][4], 2)
+            out["stt"] = int(regl[-1][0].timestamp() * 1000)
     return out
 
 

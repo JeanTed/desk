@@ -2435,6 +2435,18 @@ kbd{font:600 12px var(--mono);padding:1px 6px;border-radius:5px;box-shadow:inset
 .bi-weak{display:inline-block;margin-left:10px;font:700 13px var(--font);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--inset);color:var(--warn);vertical-align:middle}
 .ctx-old{display:block;margin-top:2px;font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
 .op-pass{font-style:normal;color:var(--warn)}
+
+/* Avant l'ouverture US (preo.js) */
+.pre-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.pre-st{font-weight:600;color:var(--muted)}.pre-st.warn{color:#FF8A3D}.pre-st.on{color:var(--up)}
+.pre-btn{font:inherit;font-size:13px;padding:4px 12px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.12));background:var(--inset);color:var(--text);cursor:pointer}.pre-btn:disabled{opacity:.6;cursor:wait}
+.pre-t{width:100%;border-collapse:collapse;font-size:14.5px}
+.pre-t th{text-align:right;font-weight:500;color:var(--muted);font-size:12.5px;padding:4px 8px}.pre-t th:first-child{text-align:left}
+.pre-t td{text-align:right;padding:6px 8px;border-top:1px solid var(--line,rgba(255,255,255,.07));white-space:nowrap}.pre-t td:first-child{text-align:left}
+.pre-t td b{font-size:15.5px}.pre-pts{display:block;font-size:12px;opacity:.75}
+.pre-k{color:var(--muted);font-size:12px}.pre-px{font-weight:600}.pre-na{color:var(--muted);text-align:left!important}
+.pre-live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-left:4px;vertical-align:middle}
+.pre-ft{font-size:12px;color:var(--muted);margin-top:6px}
 </style>
 <script>
 /* ================================================================
@@ -2496,7 +2508,7 @@ CK.reduce = reduce;
 var DEF = {
   id:"damour", name:"Mon Desk de Trading", tagline:"", data:"", accent:"#FF8A3D", theme:"dark", beginner:false,
   watchlist:[],
-  modules:{lec:true,hmap:true,bias:true,week:true,plan:true,ctx:true,day:true,map:false,events:true,deriv:false,liq:false,movers:false,screener:false,news:true,levels:true,opts:true,book:false,corr:false,net:true,veille:false},
+  modules:{preo:true,lec:true,hmap:true,bias:true,week:true,plan:true,ctx:true,day:true,map:false,events:true,deriv:false,liq:false,movers:false,screener:false,news:true,levels:true,opts:true,book:false,corr:false,net:true,veille:false},
   layout:null,
   espaces:{plan:true,journee:true,news:true,net:true},   // false = espace masqué (accueil, navigation, raccourcis)
   moversMarket:"spot", moversMinVolume:2000000, liqMin:25000,
@@ -2625,7 +2637,7 @@ function applyIdentity(){
   if(LOGO.fav){var fav=document.querySelector('link[rel="icon"]');if(!fav){fav=document.createElement("link");fav.rel="icon";fav.type="image/png";fav.href=LOGO.fav;document.head.appendChild(fav);}}
   document.body.classList.toggle("beginner",!!C.beginner);
   /* Un bloc disparaît aussi si son espace est décoché dans le Studio (ex. Screener) */
-  var ESPM={lec:"plan",hmap:"plan",bias:"plan",week:"journee",plan:"plan",ctx:"plan",day:"journee",events:"journee",news:"news",net:"net"},E=C.espaces||{};
+  var ESPM={preo:"plan",lec:"plan",hmap:"plan",bias:"plan",week:"journee",plan:"plan",ctx:"plan",day:"journee",events:"journee",news:"news",net:"net"},E=C.espaces||{};
   Object.keys(DEF.modules).forEach(function(k){var on=(!C.modules||C.modules[k]!==false)&&!(ESPM[k]&&E[ESPM[k]]===false);document.querySelectorAll('[data-mod="'+k+'"]').forEach(function(el){el.hidden=!on;});});
   if(CK.layout)CK.layout.refresh();
 }
@@ -3038,7 +3050,7 @@ function safe(fn){try{fn();}catch(e){if(window.console)console.error("[cockpit]"
 CK.boot=function(){
   applyIdentity();syncThemeBtns();buildStrip();wire();
   S.moversMkt=C.moversMarket;S.newsLang=C.newsLang;
-  [function(){if(CK.bg)CK.bg.boot();},function(){if(CK.layout)CK.layout.boot();},function(){if(CK.day)CK.day.boot();},function(){if(CK.pos)CK.pos.boot();},function(){if(CK.extra)CK.extra.boot();},function(){if(CK.plan)CK.plan.boot();},function(){if(CK.lec)CK.lec.boot();},function(){if(CK.hmap)CK.hmap.boot();},function(){if(CK.ui)CK.ui.boot();},function(){if(CK.hub)CK.hub.boot();},function(){if(CK.worlds)CK.worlds.boot();},function(){if(CK.sound)CK.sound.boot();},function(){if(CK.net)CK.net.boot();}].forEach(safe);
+  [function(){if(CK.bg)CK.bg.boot();},function(){if(CK.layout)CK.layout.boot();},function(){if(CK.day)CK.day.boot();},function(){if(CK.pos)CK.pos.boot();},function(){if(CK.extra)CK.extra.boot();},function(){if(CK.plan)CK.plan.boot();},function(){if(CK.lec)CK.lec.boot();},function(){if(CK.preo)CK.preo.boot();},function(){if(CK.hmap)CK.hmap.boot();},function(){if(CK.ui)CK.ui.boot();},function(){if(CK.hub)CK.hub.boot();},function(){if(CK.worlds)CK.worlds.boot();},function(){if(CK.sound)CK.sound.boot();},function(){if(CK.net)CK.net.boot();}].forEach(safe);
   renderNews();
   loadMacro();
   
@@ -3137,16 +3149,16 @@ function viewOn(id){return VIEWS.some(function(v){return v.id===id;});}
 /* « Mondes » = l'écran de sélection (aucun bloc) ; chaque monde a sa grille */
 var DEFAULTS={
   home:[],
-  plan:[{id:"bias",x:0,y:0,w:8,h:40},{id:"lec",x:8,y:0,w:4,h:40},{id:"plan",x:0,y:40,w:6,h:70},{id:"opts",x:6,y:40,w:6,h:70},{id:"ctx",x:0,y:110,w:12,h:120},{id:"hmap",x:0,y:230,w:12,h:110}],
+  plan:[{id:"preo",x:0,y:0,w:12,h:34},{id:"bias",x:0,y:34,w:8,h:40},{id:"lec",x:8,y:34,w:4,h:40},{id:"plan",x:0,y:74,w:6,h:70},{id:"opts",x:6,y:74,w:6,h:70},{id:"ctx",x:0,y:144,w:12,h:120},{id:"hmap",x:0,y:264,w:12,h:110}],
   journee:[{id:"day",x:0,y:0,w:12,h:33},{id:"week",x:0,y:33,w:12,h:50},{id:"events",x:0,y:83,w:12,h:50}],
   news:[{id:"news",x:0,y:0,w:8,h:84},{id:"events",x:8,y:0,w:4,h:84}],
   net:[{id:"net",x:0,y:0,w:12,h:84}]
 };
 /* Où mène « Ouvrir » depuis un bloc */
-var DOOR={lec:"plan",hmap:"plan",plan:"plan",ctx:"plan",bias:"plan",week:"journee",day:"journee",events:"journee",news:"news"};
-var LAYV="20";
-var MIN={lec:[3,30],hmap:[4,60],bias:[4,24],week:[4,30],plan:[4,40],ctx:[4,40],veille:[6,40],corr:[3,30],levels:[3,30],opts:[3,30],book:[3,30],net:[6,40],day:[6,28],map:[3,36],events:[2,24],deriv:[3,16],movers:[3,26],liq:[3,40],news:[3,24],screener:[3,36]};
-var NAMES={lec:"Agressivité & volatilité",hmap:"Carte du marché",bias:"Biais du jour",week:"Cette semaine",plan:"Niveaux du jour",ctx:"Contexte de marché",veille:"Agent de veille",corr:"Corrélations du BTC",levels:"Niveaux clés",opts:"Options",book:"Carnet d'ordres agrégé",net:"Connexions",day:"Journée de trading",map:"Signaux",events:"Agenda éco",deriv:"Dérivés",liq:"Liquidations",movers:"Top mouvements",screener:"Screener",news:"News"};
+var DOOR={preo:"plan",lec:"plan",hmap:"plan",plan:"plan",ctx:"plan",bias:"plan",week:"journee",day:"journee",events:"journee",news:"news"};
+var LAYV="21";
+var MIN={preo:[4,24],lec:[3,30],hmap:[4,60],bias:[4,24],week:[4,30],plan:[4,40],ctx:[4,40],veille:[6,40],corr:[3,30],levels:[3,30],opts:[3,30],book:[3,30],net:[6,40],day:[6,28],map:[3,36],events:[2,24],deriv:[3,16],movers:[3,26],liq:[3,40],news:[3,24],screener:[3,36]};
+var NAMES={preo:"Avant l'ouverture US",lec:"Agressivité & volatilité",hmap:"Carte du marché",bias:"Biais du jour",week:"Cette semaine",plan:"Niveaux du jour",ctx:"Contexte de marché",veille:"Agent de veille",corr:"Corrélations du BTC",levels:"Niveaux clés",opts:"Options",book:"Carnet d'ordres agrégé",net:"Connexions",day:"Journée de trading",map:"Signaux",events:"Agenda éco",deriv:"Dérivés",liq:"Liquidations",movers:"Top mouvements",screener:"Screener",news:"News"};
 var grid,all={},view="home",lay=[],editing=false,stacked=false,ph=null;
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -4507,6 +4519,81 @@ CK.lec={boot:function(){
 })();
 
 /* ================================================================
+   AVANT L'OUVERTURE US (bloc « preo », en haut de Plan Futures)
+   Pour chaque contrat (MNQ, MES, YM, RTY) :
+   - variation par rapport au règlement de la veille (≈ fixing CME de 16 h New York,
+     référence officielle et base des limites de variation) ;
+   - variation depuis l'ouverture Globex (18 h New York = minuit à Paris) :
+     le mouvement de la nuit et de la séance européenne.
+   Données : robot futpx.py (Yahoo Finance, champs S.st, S.o, S.c).
+   MNQ et MES : prix en direct = perpétuel OKX + écart contrat/perpétuel du robot.
+   Bouton « Rafraîchir » : relit le robot et OKX tout de suite (à faire vers 15 h 25).
+   ================================================================ */
+(function(){
+"use strict";
+var CK=window.CK,u=CK.u,esc=u.esc,nf=u.nf,FT=CK.fut;
+var OKX="https://www.okx.com";
+var C=[["MNQ","Nasdaq 100","MNQ","US100-USDT-SWAP"],["MES","S&P 500","MES","SPX-USDT-SWAP"],["YM","Dow Jones","YM",null],["RTY","Russell 2000","RTY",null]];
+var LIVE={},TS=0,BUSY=false;
+
+function hm(t){return new Date(t).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});}
+function cls(v){return v==null?"":v>0?"up":v<0?"dn":"";}
+function sg(v,d){return (v>=0?"+":"−")+nf(Math.abs(v),d);}
+/* minutes avant l'ouverture US (9 h 30 New York) ; négatif = séance ouverte ; null = week-end / après 16 h */
+function untilOpen(){var p={};new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});
+  if(p.weekday==="Sat"||p.weekday==="Sun")return null;var m=(+p.hour)*60+(+p.minute);if(m>=960)return null;return 570-m;}
+
+function okx(){
+  return Promise.all(C.filter(function(c){return c[3];}).map(function(c){
+    return u.fetchJSON(OKX+"/api/v5/market/ticker?instId="+c[3],null,8000).then(function(j){var t=j&&j.data&&j.data[0];if(t&&+t.last>0)LIVE[c[0]]=+t.last;}).catch(function(){});}));
+}
+function refresh(){
+  if(BUSY)return;BUSY=true;render();
+  var done=0;function fin(){if(++done<2)return;BUSY=false;TS=Date.now();render();}
+  okx().then(fin,fin);
+  var url=CK.relay&&CK.relay("/futpx");
+  if(!url){fin();return;}
+  u.fetchJSON(url+"?t="+Date.now(),null,12000).then(function(j){if(j&&j.fut)FT.y=j;fin();}).catch(fin);
+}
+
+function row(c){
+  var d=FT.fresh(c[0]),S=d&&d.S;
+  if(!S||!(S.c>0))return '<tr><td><b>'+esc(c[1])+'</b> <span class="pre-k">'+c[2]+'</span></td><td colspan="3" class="pre-na">en attente du robot</td></tr>';
+  var p=S.c,src="robot";
+  if(c[3]&&LIVE[c[0]]>0&&d.basis!=null&&isFinite(d.basis)){var lv=LIVE[c[0]]+d.basis;if(Math.abs(lv/p-1)<.03){p=lv;src="direct";}}
+  var ref=S.st>0?S.st:(S.pc>0?S.pc:null);
+  function cell(base){if(!(base>0))return '<td class="mono">—</td>';var pts=p-base,pc=(p/base-1)*100;
+    return '<td class="mono '+cls(pc)+'"><b>'+sg(pc,2)+' %</b><span class="pre-pts">'+sg(pts,2)+' pts</span></td>';}
+  return '<tr><td><b>'+esc(c[1])+'</b> <span class="pre-k">'+c[2]+'</span></td>'+
+    '<td class="mono pre-px">'+nf(p,2)+(src==="direct"?' <i class="pre-live" title="Prix en direct (perpétuel OKX + écart du robot)"></i>':'')+'</td>'+
+    cell(ref)+cell(S.o)+'</tr>';
+}
+
+function render(){
+  var host=u.$("preo");if(!host)return;
+  var m=untilOpen(),st;
+  if(m==null)st='<span class="pre-st">Séance US fermée</span>';
+  else if(m>0)st='<span class="pre-st'+(m<=15?' warn':'')+'">Ouverture US 15 h 30 · dans '+(m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,"0"):m+' min')+'</span>';
+  else st='<span class="pre-st on">Séance US ouverte</span>';
+  var y=FT.y&&FT.y.ts;
+  var out='<div class="pre-hd">'+st+'<button type="button" class="pre-btn" data-prer'+(BUSY?' disabled':'')+'>'+(BUSY?'Lecture…':'↻ Rafraîchir')+'</button></div>'+
+    '<table class="pre-t"><thead><tr><th>Contrat</th><th>Prix</th><th>vs règlement veille</th><th>depuis ouverture Globex (0 h)</th></tr></thead><tbody>'+
+    C.map(row).join("")+'</tbody></table>'+
+    '<div class="pre-ft">Robot : '+(y?hm(y):'—')+(TS?' · rafraîchi à '+hm(TS):'')+' · cours Yahoo ≈ 10 min de retard (MNQ/MES en direct via OKX quand c\'est possible)</div>'+
+    '<p class="x-n">Règlement veille ≈ prix du contrat à 22 h (Paris), fixing CME de la veille : c\'est la référence officielle des variations et des limites (−7 %, −13 %, −20 % en séance US ; ±7 % la nuit). L\'ouverture Globex (minuit à Paris) montre le chemin parcouru pendant la nuit et la séance européenne. Rafraîchis vers 15 h 25.</p>';
+  if(host._h!==out){host.innerHTML=out;host._h=out;}
+}
+
+CK.preo={boot:function(){
+  var host=u.$("preo");if(!host)return;
+  host.addEventListener("click",function(e){if(e.target.closest("[data-prer]"))refresh();});
+  refresh();
+  setInterval(function(){if(!document.hidden)refresh();},120000);
+  setInterval(render,20000);
+},render:render,refresh:refresh};
+})();
+
+/* ================================================================
    DESK — Carte du marché (heatmap façon Finviz)
    Une case par valeur, taille = capitalisation boursière, couleur =
    variation du jour, regroupées par secteur. Quatre indices :
@@ -5523,6 +5610,10 @@ CK.sound={
     <div class="card"><div class="bias" id="bias"></div></div>
   </section>
 
+  <section class="mod" data-mod="preo">
+    <header class="mhd"><span class="mno"></span><h2>Avant l'ouverture US</h2><span class="meta">variation du jour · 15 h 30</span></header>
+    <div class="card"><div id="preo"></div></div>
+  </section>
   <section class="mod" data-mod="lec">
     <header class="mhd"><span class="mno"></span><h2>Agressivité &amp; volatilité</h2><span class="meta">tendance · range · volatilité</span></header>
     <div class="card"><div id="lec"></div></div>
