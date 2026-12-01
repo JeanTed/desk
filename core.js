@@ -193,6 +193,8 @@ function applyIdentity(){
 CK.applyIdentity=applyIdentity;
 
 /* ---------------- Barre de prix ---------------- */
+/* indices au comptant et VIX : hors séance US, la variation affichée est celle d'hier */
+var STRIP_CASH={NDX:1,SPX:1,DJI:1,RUT:1,VIX:1};
 var MACRO_STRIP=[{k:"NDX",n:"Nasdaq 100"},{k:"MNQ",n:"MNQ"},{k:"SPX",n:"S&P 500"},{k:"MES",n:"MES"},{k:"DJI",n:"Dow Jones"},{k:"RUT",n:"Russell 2000"},{k:"DXY",n:"Dollar"},{k:"US05Y",n:"Taux 5 ans"},{k:"US10Y",n:"Taux 10 ans"},{k:"VIX",n:"VIX"},{k:"GOLD",n:"Or"},{k:"BRENT",n:"Brent"}];
 function watch(){return [];}
 CK.watch=watch;
@@ -219,7 +221,7 @@ function paintMacroStrip(){
   MACRO_STRIP.forEach(function(m){var d=S.mk[m.k];var pes=document.querySelectorAll('[data-mp="'+m.k+'"]'),ces=document.querySelectorAll('[data-mc="'+m.k+'"]');if(!d||!pes.length)return;
     pes.forEach(function(pe,i){var ce=ces[i];if(!ce)return;
       if(m.k==="US10Y"||m.k==="US05Y"){pe.textContent=nf(d.c,3)+" %";var bp=d.c-d.c/(1+(d.ch||0)/100);ce.textContent=(bp>=0?"+":"−")+nf(Math.abs(bp*100),1)+" pb";ce.className="c "+cls(bp);}
-      else{pe.textContent=px(d.c);ce.textContent=pct(d.ch);ce.className="c "+cls(d.ch);}});});
+      else{pe.textContent=px(d.c);var old=STRIP_CASH[m.k]&&CK.fut&&CK.fut.cash&&!CK.fut.cash();ce.textContent=pct(d.ch)+(old?" hier":"");ce.title=old?"Marché au comptant fermé : variation de la dernière séance US":"";ce.className="c "+cls(d.ch);}});});
 }
 
 /* ---------------- Macro : scanner TradingView (en direct) ---------------- */

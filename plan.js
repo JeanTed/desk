@@ -419,7 +419,7 @@ function homeSum(){
     var up=null,dn=null;Object.keys(L).forEach(function(k){var v=L[k];if(!(v>0)||!LBL[k])return;
       if(v>c.p&&(!up||v<up.px))up={k:k,n:LBL[k],px:v};if(v<c.p&&(!dn||v>dn.px))dn={k:k,n:LBL[k],px:v};});
     o.up=up;o.dn=dn;}
-  if(b)o.bias=b.lab;
+  if(b)o.bias=b.weak?[b.lab[0],b.lab[1]+" faible",b.lab[2]]:b.lab;
   o.ev=(S.cal||[]).filter(function(e){return e.imp==="hi"&&e.ts>now;}).sort(function(a,b2){return a.ts-b2.ts;})[0]||null;
   return o;
 }

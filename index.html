@@ -2632,6 +2632,8 @@ function applyIdentity(){
 CK.applyIdentity=applyIdentity;
 
 /* ---------------- Barre de prix ---------------- */
+/* indices au comptant et VIX : hors séance US, la variation affichée est celle d'hier */
+var STRIP_CASH={NDX:1,SPX:1,DJI:1,RUT:1,VIX:1};
 var MACRO_STRIP=[{k:"NDX",n:"Nasdaq 100"},{k:"MNQ",n:"MNQ"},{k:"SPX",n:"S&P 500"},{k:"MES",n:"MES"},{k:"DJI",n:"Dow Jones"},{k:"RUT",n:"Russell 2000"},{k:"DXY",n:"Dollar"},{k:"US05Y",n:"Taux 5 ans"},{k:"US10Y",n:"Taux 10 ans"},{k:"VIX",n:"VIX"},{k:"GOLD",n:"Or"},{k:"BRENT",n:"Brent"}];
 function watch(){return [];}
 CK.watch=watch;
@@ -2658,7 +2660,7 @@ function paintMacroStrip(){
   MACRO_STRIP.forEach(function(m){var d=S.mk[m.k];var pes=document.querySelectorAll('[data-mp="'+m.k+'"]'),ces=document.querySelectorAll('[data-mc="'+m.k+'"]');if(!d||!pes.length)return;
     pes.forEach(function(pe,i){var ce=ces[i];if(!ce)return;
       if(m.k==="US10Y"||m.k==="US05Y"){pe.textContent=nf(d.c,3)+" %";var bp=d.c-d.c/(1+(d.ch||0)/100);ce.textContent=(bp>=0?"+":"−")+nf(Math.abs(bp*100),1)+" pb";ce.className="c "+cls(bp);}
-      else{pe.textContent=px(d.c);ce.textContent=pct(d.ch);ce.className="c "+cls(d.ch);}});});
+      else{pe.textContent=px(d.c);var old=STRIP_CASH[m.k]&&CK.fut&&CK.fut.cash&&!CK.fut.cash();ce.textContent=pct(d.ch)+(old?" hier":"");ce.title=old?"Marché au comptant fermé : variation de la dernière séance US":"";ce.className="c "+cls(d.ch);}});});
 }
 
 /* ---------------- Macro : scanner TradingView (en direct) ---------------- */
@@ -4282,7 +4284,7 @@ function homeSum(){
     var up=null,dn=null;Object.keys(L).forEach(function(k){var v=L[k];if(!(v>0)||!LBL[k])return;
       if(v>c.p&&(!up||v<up.px))up={k:k,n:LBL[k],px:v};if(v<c.p&&(!dn||v>dn.px))dn={k:k,n:LBL[k],px:v};});
     o.up=up;o.dn=dn;}
-  if(b)o.bias=b.lab;
+  if(b)o.bias=b.weak?[b.lab[0],b.lab[1]+" faible",b.lab[2]]:b.lab;
   o.ev=(S.cal||[]).filter(function(e){return e.imp==="hi"&&e.ts>now;}).sort(function(a,b2){return a.ts-b2.ts;})[0]||null;
   return o;
 }
@@ -4721,11 +4723,19 @@ function wireCalc(){$("btnCalc").addEventListener("click",function(){calc();CK.o
 
 /* ---------------- Palette ⌘K ---------------- */
 var palSel=0,palItems=[];
+function go(v){var b=document.querySelector('[data-view="'+v+'"]');if(b)b.click();}
+function sym(s){go("plan");setTimeout(function(){var b=document.querySelector('#plan [data-pl="'+s+'"]');if(b)b.click();},150);}
 function cmds(){return [
   {t:"Affichage sombre",k:"thème",run:function(){CK.setTheme("dark");}},{t:"Affichage clair",k:"thème",run:function(){CK.setTheme("light");}},
   {t:"Ouvrir le Studio",k:"personnaliser",run:function(){$("btnStudio").click();}},{t:"Déplacer les blocs",k:"disposition",run:function(){CK.layout.edit(true);}},
   
   {t:"Calculateur de position",k:"risque",run:function(){$("btnCalc").click();}},
+  {t:"Aller à Plan Futures",k:"espace niveaux biais agressivité options contexte",run:function(){go("plan");}},
+  {t:"Aller à Journée",k:"espace agenda annonces semaine",run:function(){go("journee");}},
+  {t:"Aller à News",k:"espace actualités",run:function(){go("news");}},
+  {t:"Aller à Connexions",k:"espace sources robot",run:function(){go("net");}},
+  {t:"Afficher le Nasdaq 100",k:"contrat indice ndx",run:function(){sym("NDX");}},{t:"Afficher le MNQ",k:"contrat micro nasdaq",run:function(){sym("MNQ");}},
+  {t:"Afficher le S&P 500",k:"contrat indice spx",run:function(){sym("SPX");}},{t:"Afficher le MES",k:"contrat micro s&p",run:function(){sym("MES");}},
   {t:(CK.cfg().beginner?"Désactiver":"Activer")+" le mode débutant",k:"aide",run:function(){var C=CK.merge(CK.cfg(),{beginner:!CK.cfg().beginner});CK.setCfg(C,true);CK.applyIdentity();}}
 ];}
 function renderPal(){var q=$("palIn").value.trim(),ql=q.toLowerCase();palItems=cmds().filter(function(c){return !ql||(c.t+" "+c.k).toLowerCase().indexOf(ql)>=0;});
@@ -5012,7 +5022,7 @@ var ART={
     return s;},
   news:function(d,tips){
     var s='',it=d.items.slice(0,3);if(!it.length)it=[null,null,null];
-    it.forEach(function(x,i){var y=22+i*76,t=x?(x.title||""):"";var l1=t.slice(0,44),l2=t.length>44?t.slice(44,86)+(t.length>86?"…":""):"";
+    it.forEach(function(x,i){var y=22+i*76,t=x?(x.title||""):"";var cut=t.length>44?t.lastIndexOf(" ",44):-1;if(cut<20)cut=44;var l1=t.slice(0,cut).trim(),r2=t.slice(cut).trim(),l2=r2.length>42?r2.slice(0,Math.max(20,r2.lastIndexOf(" ",41)))+"…":r2;
       var tt=tips&&x?T(tipHead(x.ts?u.ago(x.ts):"News","FinancialJuice")+'<span class="tx big">'+esc(t)+'</span>'+(x.link?'<span class="ta">Clic : lire la source</span>':""),x.link?"link:"+x.link:""):"";
       s+='<g class="hv"'+tt+' style="opacity:'+(1-i*.22).toFixed(2)+'"><rect class="nc" x="'+(28+i*6)+'" y="'+y+'" width="'+(344-i*12)+'" height="64" rx="10"/><rect class="na" x="'+(28+i*6)+'" y="'+(y+12)+'" width="3" height="40" rx="1.5"/>'+
         '<text class="lb al" x="'+(44+i*6)+'" y="'+(y+20)+'">'+(x&&x.ts?u.ago(x.ts):"")+'</text><text class="nt" x="'+(44+i*6)+'" y="'+(y+38)+'">'+esc(l1)+'</text><text class="nt" x="'+(44+i*6)+'" y="'+(y+55)+'">'+esc(l2)+'</text></g>';});

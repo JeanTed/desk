@@ -104,7 +104,7 @@ var ART={
     return s;},
   news:function(d,tips){
     var s='',it=d.items.slice(0,3);if(!it.length)it=[null,null,null];
-    it.forEach(function(x,i){var y=22+i*76,t=x?(x.title||""):"";var l1=t.slice(0,44),l2=t.length>44?t.slice(44,86)+(t.length>86?"…":""):"";
+    it.forEach(function(x,i){var y=22+i*76,t=x?(x.title||""):"";var cut=t.length>44?t.lastIndexOf(" ",44):-1;if(cut<20)cut=44;var l1=t.slice(0,cut).trim(),r2=t.slice(cut).trim(),l2=r2.length>42?r2.slice(0,Math.max(20,r2.lastIndexOf(" ",41)))+"…":r2;
       var tt=tips&&x?T(tipHead(x.ts?u.ago(x.ts):"News","FinancialJuice")+'<span class="tx big">'+esc(t)+'</span>'+(x.link?'<span class="ta">Clic : lire la source</span>':""),x.link?"link:"+x.link:""):"";
       s+='<g class="hv"'+tt+' style="opacity:'+(1-i*.22).toFixed(2)+'"><rect class="nc" x="'+(28+i*6)+'" y="'+y+'" width="'+(344-i*12)+'" height="64" rx="10"/><rect class="na" x="'+(28+i*6)+'" y="'+(y+12)+'" width="3" height="40" rx="1.5"/>'+
         '<text class="lb al" x="'+(44+i*6)+'" y="'+(y+20)+'">'+(x&&x.ts?u.ago(x.ts):"")+'</text><text class="nt" x="'+(44+i*6)+'" y="'+(y+38)+'">'+esc(l1)+'</text><text class="nt" x="'+(44+i*6)+'" y="'+(y+55)+'">'+esc(l2)+'</text></g>';});

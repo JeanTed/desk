@@ -109,11 +109,19 @@ function wireCalc(){$("btnCalc").addEventListener("click",function(){calc();CK.o
 
 /* ---------------- Palette ⌘K ---------------- */
 var palSel=0,palItems=[];
+function go(v){var b=document.querySelector('[data-view="'+v+'"]');if(b)b.click();}
+function sym(s){go("plan");setTimeout(function(){var b=document.querySelector('#plan [data-pl="'+s+'"]');if(b)b.click();},150);}
 function cmds(){return [
   {t:"Affichage sombre",k:"thème",run:function(){CK.setTheme("dark");}},{t:"Affichage clair",k:"thème",run:function(){CK.setTheme("light");}},
   {t:"Ouvrir le Studio",k:"personnaliser",run:function(){$("btnStudio").click();}},{t:"Déplacer les blocs",k:"disposition",run:function(){CK.layout.edit(true);}},
   
   {t:"Calculateur de position",k:"risque",run:function(){$("btnCalc").click();}},
+  {t:"Aller à Plan Futures",k:"espace niveaux biais agressivité options contexte",run:function(){go("plan");}},
+  {t:"Aller à Journée",k:"espace agenda annonces semaine",run:function(){go("journee");}},
+  {t:"Aller à News",k:"espace actualités",run:function(){go("news");}},
+  {t:"Aller à Connexions",k:"espace sources robot",run:function(){go("net");}},
+  {t:"Afficher le Nasdaq 100",k:"contrat indice ndx",run:function(){sym("NDX");}},{t:"Afficher le MNQ",k:"contrat micro nasdaq",run:function(){sym("MNQ");}},
+  {t:"Afficher le S&P 500",k:"contrat indice spx",run:function(){sym("SPX");}},{t:"Afficher le MES",k:"contrat micro s&p",run:function(){sym("MES");}},
   {t:(CK.cfg().beginner?"Désactiver":"Activer")+" le mode débutant",k:"aide",run:function(){var C=CK.merge(CK.cfg(),{beginner:!CK.cfg().beginner});CK.setCfg(C,true);CK.applyIdentity();}}
 ];}
 function renderPal(){var q=$("palIn").value.trim(),ql=q.toLowerCase();palItems=cmds().filter(function(c){return !ql||(c.t+" "+c.k).toLowerCase().indexOf(ql)>=0;});
