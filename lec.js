@@ -6,6 +6,7 @@
       distance au plus haut / plus bas d'hier et de la nuit
    3. Volatilité : VXN (ou VIX), amplitude du jour, annonces fortes,
       titres sensibles dans les news
+   → sens repris du Biais du jour (plan.js, qui reçoit la tendance via CK.lec.trend)
    → AGRESSIVITÉ : Offensive / Normale / Prudente / Défensive, avec la raison.
    Données : bougies 1 h du perpétuel OKX de l'indice (direct, sans délai),
    VXN/VIX via TradingView (CK.fut.rows), agenda (S.cal), news (S.news).
@@ -112,28 +113,28 @@ function calc(b){
   lvl=Math.max(0,Math.min(3,lvl));
   var VL=[["up","CALME"],["neu","NORMAL"],["warn","AGITÉ"],["dn","TENDU"]][lvl];
 
-  /* ---- biais ---- */
-  var a4=t4?t4.d:0,a1=t1?t1.d:0,bias,bd=0,repli=false;
-  if(a4&&a1===a4){bd=a4;bias=[a4>0?"up":"dn",a4>0?"ACHETEUR":"VENDEUR","4 h et 1 h dans le même sens"];}
-  else if(a4&&a1===-a4){bd=a4;repli=true;bias=[a4>0?"up":"dn",(a4>0?"ACHETEUR":"VENDEUR")+" · en repli","le 1 h va contre le 4 h : attendre qu'il se retourne"];}
-  else if(a4){bd=a4;bias=[a4>0?"up":"dn",a4>0?"ACHETEUR":"VENDEUR","4 h directionnel, 1 h en range"];}
-  else if(a1){bd=a1;bias=["neu",a1>0?"NEUTRE · élan acheteur":"NEUTRE · élan vendeur","4 h en range, seul le 1 h a une direction"];}
-  else bias=["neu","NEUTRE","range sur les deux unités : jouer les extrêmes plutôt que la direction"];
+  /* ---- sens : celui du Biais du jour (plan.js), qui inclut déjà la tendance ; à défaut, la tendance seule ---- */
+  var a4=t4?t4.d:0,a1=t1?t1.d:0,bd=0,repli=!!(a4&&a1===-a4),src="tendance";
+  var BJ=CK.plan&&CK.plan.bias?CK.plan.bias():null;
+  if(BJ&&BJ.lab){bd=BJ.lab[0]==="up"?1:BJ.lab[0]==="dn"?-1:0;src="biais du jour";}
+  else bd=a4||a1;
+  var dirTxt=bd>0?src+" acheteur":bd<0?src+" vendeur":src+" neutre";
+  repli=repli&&bd===a4;
 
   /* ---- agressivité : 0 défensive, 1 prudente, 2 normale, 3 offensive ---- */
   var ag,why=[],dH=prev.h-p,dL=p-prev.l,near=adr?adr*REG.procheVeille:0;
   var topX=pos>=1-REG.extreme||(dH>=0&&dH<near),botX=pos<=REG.extreme||(dL>=0&&dL<near);
   if(bd>0){
-    if(topX){ag=1;why.push(p>prev.h?"biais acheteur, prix déjà au-dessus du plus haut d'hier et en haut du range : ne pas chasser, attendre un retest qui tient":"biais acheteur mais prix collé au haut du range : risque de rejet, attendre la cassure confirmée");}
-    else if(pos<=REG.place){ag=3;why.push("biais acheteur et prix bas dans le range : de la place jusqu'en haut");}
-    else{ag=2;why.push("biais acheteur, prix au milieu du range");}
+    if(topX){ag=1;why.push(p>prev.h?dirTxt+", prix déjà au-dessus du plus haut d'hier et en haut du range : ne pas chasser, attendre un retest qui tient":dirTxt+" mais prix collé au haut du range : risque de rejet, attendre la cassure confirmée");}
+    else if(pos<=REG.place){ag=3;why.push(dirTxt+" et prix bas dans le range : de la place jusqu'en haut");}
+    else{ag=2;why.push(dirTxt+", prix au milieu du range");}
   }else if(bd<0){
-    if(botX){ag=1;why.push(p<prev.l?"biais vendeur, prix déjà sous le plus bas d'hier et en bas du range : ne pas chasser, attendre un retest qui tient":"biais vendeur mais prix collé au bas du range : risque de rebond, attendre la cassure confirmée");}
-    else if(pos>=1-REG.place){ag=3;why.push("biais vendeur et prix haut dans le range : de la place jusqu'en bas");}
-    else{ag=2;why.push("biais vendeur, prix au milieu du range");}
+    if(botX){ag=1;why.push(p<prev.l?dirTxt+", prix déjà sous le plus bas d'hier et en bas du range : ne pas chasser, attendre un retest qui tient":dirTxt+" mais prix collé au bas du range : risque de rebond, attendre la cassure confirmée");}
+    else if(pos>=1-REG.place){ag=3;why.push(dirTxt+" et prix haut dans le range : de la place jusqu'en bas");}
+    else{ag=2;why.push(dirTxt+", prix au milieu du range");}
   }else{
-    if(topX||botX){ag=2;why.push("pas de direction, prix sur un extrême : jouer le rejet ou la cassure de l'extrême");}
-    else{ag=1;why.push("pas de direction et prix au milieu du range : peu d'avantage");}
+    if(topX||botX){ag=2;why.push(dirTxt+" : pas de direction, prix sur un extrême : jouer le rejet ou la cassure de l'extrême");}
+    else{ag=1;why.push(dirTxt+" : pas de direction et prix au milieu du range : peu d'avantage");}
   }
   if(repli&&ag>1){ag=Math.min(ag,topX||botX?2:1);why.push("le 1 h est en repli contre le 4 h");}
   if(conso!=null&&conso>=REG.ampConso&&ag>1){ag--;why.push("déjà "+nf(conso*100,0)+" % de l'amplitude moyenne parcourue");}
@@ -142,7 +143,7 @@ function calc(b){
   if(ev&&evMin<=REG.annonceStop&&evMin>-5){ag=0;why.push("annonce forte "+(evMin>0?"dans "+Math.round(evMin)+" min":"en cours")+" : "+(ev.fr||ev.t||""));}
   var AG=[["dn","DÉFENSIVE"],["warn","PRUDENTE"],["neu","NORMALE"],["up","OFFENSIVE"]][ag];
   return {p:p,t1:t1,t4:t4,pos:pos,hi:hi,lo:lo,pdh:prev.h,pdl:prev.l,onh:onh,onl:onl,adr:adr,conso:conso,todayR:todayR,
-    vol:VL,V:V,ev:ev,evMin:evMin,hot:hot,bias:bias,ag:AG,why:why,ts:d.ts,last:last.t};
+    vol:VL,V:V,ev:ev,evMin:evMin,hot:hot,ag:AG,why:why,ts:d.ts,last:last.t};
 }
 
 var OPEN=false;
@@ -154,22 +155,19 @@ function render(){
   var evTxt=z.ev?('<span class="lec-ev'+(z.evMin<=REG.annonceAlerte?' warn':'')+'">⚠ '+hm(z.ev.ts)+' · '+esc(z.ev.fr||z.ev.t||"")+(z.evMin>0&&z.evMin<180?' (dans '+Math.round(z.evMin)+' min)':'')+'</span>'):'';
   var out='<div class="lec kc kc-'+z.ag[0]+(OPEN?' open':'')+'">'+
     '<div class="lec-hd"><span class="x-k">'+esc(name)+'</span><span class="lec-ts mono">màj '+hm(z.ts)+'</span></div>'+
-    '<div class="lec-big"><div><span class="x-k">Biais</span><b class="lec-lab '+z.bias[0]+'">'+esc(z.bias[1])+'</b></div>'+
-      '<div><span class="x-k">Agressivité</span><b class="lec-lab '+z.ag[0]+'">'+z.ag[1]+'</b></div></div>'+
+    '<div class="lec-big"><span class="x-k">Agressivité</span><b class="lec-lab '+z.ag[0]+'">'+z.ag[1]+'</b></div>'+
     '<ul class="lec-why">'+z.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join("")+'</ul>'+
     '<div class="lec-row"><span class="x-k">Tendance</span><span class="lec-t"><em>4 h</em> <b class="'+g4[0]+'">'+g4[1]+'</b></span><span class="lec-t"><em>1 h</em> <b class="'+g1[0]+'">'+g1[1]+'</b></span></div>'+
     '<div class="lec-row lec-rg"><span class="x-k">Range '+REG.jours+' j</span><div class="lec-bar" title="Bas '+nf(z.lo,0)+' · Haut '+nf(z.hi,0)+'"><i style="left:'+mk.toFixed(1)+'%"></i></div><b class="mono">'+nf(mk,0)+' %</b></div>'+
-    '<div class="lec-row lec-lv mono"><span>Haut veille <b class="'+(z.pdh>=z.p?'up':'')+'">'+pts(z.pdh-z.p)+'</b></span><span>Bas veille <b class="'+(z.pdl<=z.p?'down':'')+'">'+pts(z.pdl-z.p)+'</b></span>'+
-      (z.onh?'<span>Haut nuit <b>'+pts(z.onh-z.p)+'</b></span><span>Bas nuit <b>'+pts(z.onl-z.p)+'</b></span>':'')+'</div>'+
     '<div class="lec-row"><span class="x-k">Volatilité</span><b class="lec-v '+z.vol[0]+'">'+z.vol[1]+'</b><span class="lec-vd">'+esc(z.V.join(" · "))+'</span></div>'+
     '<div class="lec-row lec-sub"><span>Amplitude du jour '+(z.adr?nf(z.todayR,0)+' pts = <b class="mono">'+nf(z.conso*100,0)+' %</b> de la moyenne ('+nf(z.adr,0)+' pts)':'—')+'</span>'+
       '<span>Titres sensibles ('+REG.newsFenetre+' h) : <b class="mono">'+z.hot+'</b></span></div>'+evTxt+
     '<button type="button" class="kc-q" data-lecq aria-expanded="'+OPEN+'" title="À quoi ça sert ?">?</button>'+
     '<div class="kc-help"><span class="x-k">Comment c\'est calculé</span>'+
       '<p><b>Tendance</b> : sur les bougies 4 h et 1 h, trois votes : prix au-dessus ou sous la moyenne '+REG.ema+', pente de cette moyenne, sommets et creux montants ou descendants. 2 votes sur 3 dans le même sens = tendance, sinon range. 4 h : '+esc(z.t4?z.t4.why:"—")+'. 1 h : '+esc(z.t1?z.t1.why:"—")+'.</p>'+
-      '<p><b>Range</b> : position du prix entre le plus bas ('+nf(z.lo,0)+') et le plus haut ('+nf(z.hi,0)+') des '+REG.jours+' dernières séances (0 % = au plus bas). Distances en points par rapport au prix (identiques pour '+esc(ds)+'). Nuit = séance Globex avant 15 h 30.</p>'+
+      '<p><b>Range</b> : position du prix entre le plus bas ('+nf(z.lo,0)+') et le plus haut ('+nf(z.hi,0)+') des '+REG.jours+' dernières séances (0 % = au plus bas). Les plus hauts et plus bas d\'hier et de la nuit sont dans le bloc Niveaux du jour.</p>'+
       '<p><b>Volatilité</b> : niveau du '+VOLX[b][1]+', amplitude récente des séances, annonces fortes de l\'agenda et nombre de titres liés à la géopolitique ou à la Fed (tarifs, guerre, Iran, Chine, Powell, Trump…) dans les news du Desk.</p>'+
-      '<p><b>Agressivité</b> : croise le biais, la place restante dans le range et la volatilité. Les seuils se règlent dans <code>REG</code> en haut de <code>lec.js</code>.</p>'+
+      '<p><b>Agressivité</b> : croise le sens du Biais du jour (qui compte déjà la tendance 4 h / 1 h), la place restante dans le range et la volatilité. Les seuils se règlent dans <code>REG</code> en haut de <code>lec.js</code>.</p>'+
       '<p>Prix : perpétuel OKX de l\'indice, en direct. Une grille de lecture pour cadrer ta séance, pas un signal : le déclenchement reste sur ton DOM.</p></div>'+
   '</div>';
   if(host._h!==out){host.innerHTML=out;host._h=out;}
@@ -181,5 +179,5 @@ CK.lec={boot:function(){
   function all(){load("NDX");load("SPX");}
   all();setInterval(function(){if(!document.hidden)all();},120000);
   setInterval(render,5000);
-},render:render,calc:calc,REG:REG};
+},render:render,calc:calc,REG:REG,trend:function(b){var d=D[b];if(!d||!d.h1)return null;return {t1:trend(d.h1),t4:trend(to4h(d.h1))};}};
 })();

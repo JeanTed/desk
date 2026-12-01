@@ -336,6 +336,9 @@ function biasDay(){
     if(L.PDH>0&&p>L.PDH){v=2;t="au-dessus du plus haut d'hier";}else if(L.PDL>0&&p<L.PDL){v=-2;t="sous le plus bas d'hier";}
     add("Prix et niveaux",2,v,"Le prix est "+t+".");
   }
+  /* tendance technique 4 h / 1 h (lec.js) : vote double, −2 à +2 */
+  var T=!YONLY[PL.sym]&&CK.lec&&CK.lec.trend?CK.lec.trend(FT.base(PL.sym)):null;
+  if(T&&(T.t4||T.t1)){var a4=T.t4?T.t4.d:0,a1=T.t1?T.t1.d:0;var tl=function(d){return d>0?"haussier":d<0?"baissier":"en range";};add("Tendance 4 h / 1 h",2,a4+a1,"4 h "+tl(a4)+", 1 h "+tl(a1)+(a4&&a1===-a4?" : le 1 h est en repli contre le 4 h":"")+".");}
   var z=lecture();if(z)add("Inter-marchés",2,Math.max(-2,Math.min(2,z.sc)),"Pétrole, taux, dollar, or et VIX : "+z.bias[1]+".");
   var s=FT.senti;if(s&&s.ts&&Date.now()-s.ts<8*3600000&&isFinite(+s.score))add("News",1,s.score>=.15?1:s.score<=-.15?-1:0,"Sentiment des articles : "+(s.label||"neutre")+".");
   var F=FT.mk&&FT.mk.fng;if(F&&typeof F.score==="number"&&!mkOld(F,6))add("Peur & Cupidité",1,F.score>=60?1:F.score<=40?-1:0,(F.rating||"")+" ("+nf(F.score,0)+" / 100)"+(F.score>=80?", attention : zone d'euphorie fragile":F.score<=20?", attention : zone de panique, rebond possible":"")+".");
@@ -358,7 +361,7 @@ function renderBias(){
     '<div class="bi-gauge"><div class="bi-g"><i style="left:'+pos.toFixed(1)+'%"></i></div><div class="bi-gl"><span>Vendeur</span><span>Neutre</span><span>Acheteur</span></div><span class="mono bi-sc">Score '+(b.sc>0?"+":b.sc<0?"−":"")+Math.abs(b.sc)+' sur '+b.mx+' possibles</span></div>'+
     (gm?'<div class="bi-ai"><span class="x-k">Lecture IA du jour</span><span class="ctx-bias '+gcl+'">'+esc(gm.biais||"—")+'</span><span class="bi-t">'+esc(gm.titre)+'</span></div>':'')+'</div>'+
     '<div class="bi-cs">'+chips+'</div>'+
-    '<p class="x-n bi-n">Comment ça marche : chaque indicateur vote acheteur (▲), vendeur (▼) ou neutre (●). Le prix par rapport aux niveaux d\'hier et les marchés liés (pétrole, taux, dollar, VIX) comptent double, les autres une fois. Le biais est la somme des votes. C\'est un résumé de données pour t\'aider à cadrer ta journée, pas un signal d\'achat ou de vente : à toi de confirmer avec ton propre plan.</p></div>';
+    '<p class="x-n bi-n">Comment ça marche : chaque indicateur vote acheteur (▲), vendeur (▼) ou neutre (●). Le prix par rapport aux niveaux d\'hier, la tendance 4 h / 1 h et les marchés liés (pétrole, taux, dollar, VIX) comptent double, les autres une fois. Le biais est la somme des votes. C\'est un résumé de données pour t\'aider à cadrer ta journée, pas un signal d\'achat ou de vente : à toi de confirmer avec ton propre plan.</p></div>';
   if(host._h!==out){host.innerHTML=out;host._h=out;}
 }
 
@@ -417,7 +420,7 @@ function homeSum(){
   return o;
 }
 
-CK.plan={home:homeSum,week:function(){renderWeek();renderBias();},boot:function(){
+CK.plan={home:homeSum,bias:biasDay,week:function(){renderWeek();renderBias();},boot:function(){
   var cx=u.$("ctx");if(cx)cx.addEventListener("click",function(e){var q=e.target.closest("[data-kq]");if(!q)return;var k=q.getAttribute("data-kq");KOPEN[k]=!KOPEN[k];var card=q.closest(".kc");if(card)card.classList.toggle("open",!!KOPEN[k]);q.setAttribute("aria-expanded",!!KOPEN[k]);cx._h=null;});
   ["plan","ctx"].forEach(function(id){var host=u.$(id);if(host)host.addEventListener("click",function(e){var b=e.target.closest("[data-pl]");if(!b)return;PL.sym=b.getAttribute("data-pl");CK.ls("plSym",PL.sym);var p=u.$("plan"),c=u.$("ctx");if(p)p._h=null;if(c)c._h=null;render();renderCtx();});});
   render();renderCtx();
