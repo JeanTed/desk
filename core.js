@@ -236,7 +236,7 @@ function loadMacro(){
 }
 
 /* ---------------- Agenda : seulement ce qui fait bouger le marché ---------------- */
-var EV_FR=[[/non-farm employment change/i,"Emplois non agricoles (NFP)"],[/average hourly earnings/i,"Salaire horaire moyen"],[/federal funds rate/i,"Décision de taux de la Fed"],[/fomc economic projections/i,"Projections économiques de la Fed"],[/unemployment claims|jobless claims/i,"Inscriptions hebdo au chômage"],[/core retail sales/i,"Ventes au détail core"],
+var EV_FR=[[/\badp\b/i,"Emplois privés ADP"],[/non-farm employment change/i,"Emplois non agricoles (NFP)"],[/average hourly earnings/i,"Salaire horaire moyen"],[/federal funds rate/i,"Décision de taux de la Fed"],[/fomc economic projections/i,"Projections économiques de la Fed"],[/unemployment claims|jobless claims/i,"Inscriptions hebdo au chômage"],[/core retail sales/i,"Ventes au détail core"],
   [/philly fed manufacturing/i,"Indice manufacturier de Philadelphie"],[/empire state manufacturing/i,"Indice manufacturier de New York"],[/flash manufacturing pmi/i,"PMI manufacturier (flash)"],[/flash services pmi/i,"PMI services (flash)"],[/uom consumer sentiment/i,"Confiance des consommateurs (Michigan)"],[/uom inflation expectations/i,"Anticipations d'inflation (Michigan)"],
   [/beige book/i,"Livre beige de la Fed"],[/nfib small business/i,"Confiance des petites entreprises (NFIB)"],[/industrial production/i,"Production industrielle"],[/capacity utilization/i,"Taux d'utilisation des capacités"],[/employment cost index/i,"Indice du coût de l'emploi"],
   [/nonfarm payrolls|non farm payrolls/i,"Emplois non agricoles (NFP)"],[/core cpi/i,"Inflation core (CPI)"],[/\bcpi\b|consumer price index/i,"Inflation (CPI)"],[/core pce/i,"Inflation PCE core"],[/\bpce\b/i,"Inflation PCE"],
@@ -263,7 +263,7 @@ function tvMerge(cal,tv){
   cal.forEach(function(e){var k=Math.round(e.ts/60000),L=(by[k]||[]).filter(function(x){return !x.used;});if(!L.length)return;
     var tk=tvTok(e.t),best=null,sc=0;L.forEach(function(x){var tt=tvTok(x.t),s=tk.filter(function(w){return tt.indexOf(w)>=0;}).length;if(s>sc){sc=s;best=x;}});
     if(!best&&L.length===1&&cal.filter(function(o){return Math.round(o.ts/60000)===k;}).length===1)best=L[0];
-    if(best){best.used=1;e.tv=best;e.a=best.a||e.a;e.f=e.f||best.f;e.p=e.p||best.p;}});
+    if(best){best.used=1;e.tv=best;if(best.imp===1)e.imp="hi";e.a=best.a||e.a;e.f=e.f||best.f;e.p=e.p||best.p;}});
 }
 var EV_WHY={inf:"L'inflation guide la politique de la Fed : plus forte que prévu, elle fait craindre des taux élevés plus longtemps, ce qui pèse sur le Nasdaq.",
   emp:"Un emploi très solide peut retarder les baisses de taux ; un emploi faible nourrit les craintes de récession. Les deux font bouger l'indice.",
@@ -336,7 +336,8 @@ function tickNext(){
   var e=S.nextEv,host=$("nextEvent");if(!host)return;
   if(!e){host.innerHTML="";return;}
   var ms=e.ts-Date.now();if(ms<=0){renderCal(true);return;}
-  var dayTxt=parisDay(new Date(e.ts))===parisDay(new Date())?"":" (demain)";
+  var j=Math.round((Date.parse(new Date(e.ts).toLocaleDateString("en-CA",{timeZone:"Europe/Paris"}))-Date.parse(new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Paris"})))/864e5),
+    dayTxt=j<=0?"":j===1?" (demain)":" ("+new Date(e.ts).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"long",day:"numeric"})+")";
   host.innerHTML='<div class="lbl">Prochaine annonce '+(e.imp==="hi"?"à fort impact":"importante")+'</div><div class="ev">'+esc(e.fr)+' · '+parisTime(e.ts)+dayTxt+'</div><div class="cd">'+(ms>864e5?dur(ms):clock(ms))+'</div>';
 }
 

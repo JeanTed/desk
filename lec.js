@@ -171,7 +171,7 @@ function render(){
   if(!z){host.innerHTML='<div class="empty">'+(D[b]&&D[b].err?"Bougies OKX indisponibles pour l'instant, nouvel essai dans 2 min…":"Calcul de la lecture marché…")+'</div>';host._h=null;return;}
   var off=FT.is(ds)?FT.info(ds,z.p).v:0;
   var g1=tLab(z.t1),g4=tLab(z.t4),mk=Math.max(0,Math.min(100,z.pos*100));
-  var evTxt=z.ev?('<span class="lec-ev'+(z.evMin<=REG.annonceAlerte?' warn':'')+'">⚠ '+hm(z.ev.ts)+' · '+esc(z.ev.fr||z.ev.t||"")+(z.evMin>0&&z.evMin<180?' (dans '+Math.round(z.evMin)+' min)':'')+'</span>'):'';
+  var evTxt=z.ev?('<span class="lec-ev'+(z.evMin<=REG.annonceAlerte?' warn':'')+'">⚠ '+(new Date(z.ev.ts).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris"})===new Date().toLocaleDateString("fr-FR",{timeZone:"Europe/Paris"})?"":new Date(z.ev.ts).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"short",day:"numeric"})+" ")+hm(z.ev.ts)+' · '+esc(z.ev.fr||z.ev.t||"")+(z.evMin>0&&z.evMin<180?' (dans '+Math.round(z.evMin)+' min)':'')+'</span>'):'';
   var out='<div class="lec kc kc-'+z.ag[0]+(OPEN?' open':'')+'">'+
     '<div class="lec-hd"><span class="x-k">'+esc(name)+'</span><span class="lec-ts mono">màj '+hm(z.ts)+'</span></div>'+
     '<div class="lec-big"><span class="x-k">Agressivité</span><b class="lec-lab '+z.ag[0]+'">'+z.ag[1]+'</b></div>'+
