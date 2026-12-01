@@ -348,7 +348,8 @@ function biasDay(){
   /* score = somme des votes (−2…+2 pour les deux gros indicateurs, −1…+1 pour les autres) */
   var sc=0,mx=0;I.forEach(function(x){sc+=x.v;mx+=x.w;});
   var ratio=sc/mx,lab=ratio>=.25?["up","ACHETEUR","Les indicateurs penchent plutôt du côté des acheteurs."]:ratio<=-.25?["dn","VENDEUR","Les indicateurs penchent plutôt du côté des vendeurs."]:["neu","NEUTRE","Les indicateurs se contredisent ou restent mitigés : pas de biais net."];
-  return {I:I,sc:sc,mx:mx,lab:lab,ratio:ratio};
+  var weak=lab[0]!=="neu"&&Math.abs(ratio)<.45;if(weak)lab=[lab[0],lab[1],(ratio>0?"Les acheteurs ont un léger avantage":"Les vendeurs ont un léger avantage")+", mais beaucoup d'indicateurs restent neutres ou contraires : biais fragile."];
+  return {I:I,sc:sc,mx:mx,lab:lab,ratio:ratio,weak:weak};
 }
 function renderBias(){
   var host=u.$("bias");if(!host)return;
@@ -357,7 +358,7 @@ function renderBias(){
   var pos=Math.max(0,Math.min(100,50+b.ratio*50)),gm=FT.brief&&FT.brief.titre&&FT.brief.ts&&Date.now()-FT.brief.ts<8*3600000?FT.brief:null;
   var gcl=gm?({"porteur":"up","plutôt porteur":"up","prudent":"dn","plutôt prudent":"warn","neutre":"neu","mitigé":"warn"}[String(gm.biais||"").toLowerCase()]||"neu"):"neu";
   var chips=b.I.map(function(x){var t=x.v>0?"up":x.v<0?"dn":"neu";return '<div class="bi-c '+t+'"><b>'+esc(x.nom)+'</b><span class="bi-v">'+(x.v>0?"▲ acheteur":x.v<0?"▼ vendeur":"● neutre")+'</span><span class="bi-t">'+esc(x.txt)+'</span></div>';}).join("");
-  var out='<div class="bi kc kc-'+b.lab[0]+'"><div class="bi-top"><div class="bi-main"><span class="x-k">Biais du jour · '+esc(IDX[PL.sym].n)+'</span><b class="bi-lab '+b.lab[0]+'">'+b.lab[1]+'</b><span class="bi-sub">'+b.lab[2]+'</span></div>'+
+  var out='<div class="bi kc kc-'+b.lab[0]+'"><div class="bi-top"><div class="bi-main"><span class="x-k">Biais du jour · '+esc(IDX[PL.sym].n)+'</span><b class="bi-lab '+b.lab[0]+'">'+b.lab[1]+(b.weak?'<small class="bi-weak">faible</small>':'')+'</b><span class="bi-sub">'+b.lab[2]+'</span></div>'+
     '<div class="bi-gauge"><div class="bi-g"><i style="left:'+pos.toFixed(1)+'%"></i></div><div class="bi-gl"><span>Vendeur</span><span>Neutre</span><span>Acheteur</span></div><span class="mono bi-sc">Score '+(b.sc>0?"+":b.sc<0?"−":"")+Math.abs(b.sc)+' sur '+b.mx+' possibles</span></div>'+
     (gm?'<div class="bi-ai"><span class="x-k">Lecture IA du jour</span><span class="ctx-bias '+gcl+'">'+esc(gm.biais||"—")+'</span><span class="bi-t">'+esc(gm.titre)+'</span></div>':'')+'</div>'+
     '<div class="bi-cs">'+chips+'</div>'+

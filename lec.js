@@ -26,20 +26,29 @@ var REG={
   extreme:.15,       /* « près d'un extrême » = dans les 15 % hauts ou bas du range */
   procheVeille:.15,  /* « collé » au plus haut/bas d'hier = à moins de 15 % de l'amplitude moyenne */
   place:.40,         /* « beaucoup de place » = prix dans les 40 % opposés au sens du biais */
-  vxn:[20,26,33],    /* VXN : sous 20 calme, 20–26 normal, 26–33 agité, au-dessus tendu */
-  vix:[15,20,27],    /* mêmes paliers pour le VIX (S&P 500) */
-  hausseVol:8,       /* hausse du VXN/VIX dans la journée (en %) qui monte d'un cran */
+  /* VXN (ou VIX) comparé à SA PROPRE moyenne 20 jours : sous 0,9 × calme, 0,9–1,1 normal, 1,1–1,25 agité, au-dessus tendu.
+     Ainsi, dans une période durablement volatile, la case ne reste pas bloquée sur « tendu ». */
+  vxRel:[.9,1.1,1.25],
+  vxAbs:[50,35],     /* garde-fou : VXN au-dessus de 50 (VIX au-dessus de 35) = au moins « agité » quoi qu'il arrive */
+  hausseVol:8,       /* VXN/VIX en hausse de 8 % ou plus dans la journée : un cran de plus */
+  baisseVol:-8,      /* VXN/VIX en baisse de 8 % ou plus : apaisement, un cran de moins */
   ampForte:1.3,      /* amplitude moyenne des 3 dernières séances > 1,3 × celle des 10 : volatilité en hausse */
   ampConso:.9,       /* 90 % de l'amplitude moyenne déjà parcourue : mouvement du jour bien entamé */
   annonceAlerte:60,  /* annonce forte dans les 60 min : volatilité au moins « agitée » */
   annonceStop:30,    /* annonce forte dans les 30 min : agressivité défensive */
   newsFenetre:2,     /* fenêtre des titres sensibles (heures) */
-  newsSeuil:6        /* à partir de 6 titres sensibles : volatilité d'un cran plus haute */
+  newsRatio:2,       /* titres sensibles des 2 dernières heures ≥ 2 × la moyenne des 24 h : un cran de plus */
+  newsMin:5,         /* … et au moins 5 titres (évite les fausses alertes quand il y a peu de news) */
+  faible:.45         /* Biais du jour « faible » sous 45 % du score maximum : agressivité plafonnée à Normale */
 };
 /* mots qui signalent un contexte géopolitique ou macro chargé (anglais + français) */
 var CHAUD=/tariff|droits? de douane|war\b|guerre|missile|strike on|frappe|attack|attaque|sanction|invasion|nuclear|nucléaire|iran|israel|israël|russia|russie|ukraine|taiwan|china|chine|shutdown|default|défaut|emergency|urgence|powell|fomc|rate (cut|hike)|baisse des taux|hausse des taux|trump|white house|maison blanche|recession|récession|crash|selloff|sell-off|plunge|chute|downgrade/i;
 
-var D={};   /* bougies par indice : {ts, h1:[…], err} */
+var D={},VS={};   /* VS : moyenne 20 jours du VXN et du VIX (TradingView) */
+function loadVS(){
+  return q(u.fetchJSON("https://scanner.tradingview.com/global/scan",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({symbols:{tickers:["CBOE:VXN","TVC:VIX"]},columns:["SMA20"]})},12000)).then(function(j){
+    if(j&&j.data)j.data.forEach(function(o){if(+o.d[0]>0)VS[o.s]=+o.d[0];});render();});
+}   /* bougies par indice : {ts, h1:[…], err} */
 function q(p){return p.catch(function(){return null;});}
 function sym(){var s=CK.ls("plSym")||"NDX";return FT.base(s==="YM"||s==="RTY"?"NDX":s);}
 function disp(){var s=CK.ls("plSym")||"NDX";return FT.is(s)?s:FT.base(s==="YM"||s==="RTY"?"NDX":s);}
@@ -101,24 +110,32 @@ function calc(b){
   function avg(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
   var adr=avg(r10),adr3=avg(r3),todayR=Math.max(cur.h,p)-Math.min(cur.l,p),conso=adr?todayR/adr:null;
 
-  /* ---- volatilité ---- */
-  var vx=VOLX[b],vr=FT.rows&&FT.rows[vx[0]],th=b==="NDX"?REG.vxn:REG.vix,lvl=1,V=[];
-  if(vr&&vr.c>0){lvl=vr.c<th[0]?0:vr.c<th[1]?1:vr.c<th[2]?2:3;V.push(vx[1]+" "+nf(vr.c,1)+(isFinite(vr.ch)?" ("+(vr.ch>0?"+":vr.ch<0?"−":"")+nf(Math.abs(vr.ch),1)+" %)":""));
-    if(isFinite(vr.ch)&&vr.ch>=REG.hausseVol){lvl++;V.push(vx[1]+" en forte hausse");}}
+  /* ---- volatilité : jugée par rapport à la normale récente, pas à des chiffres fixes ---- */
+  var vx=VOLX[b],vr=FT.rows&&FT.rows[vx[0]],sma=VS[vx[0]],lvl=1,V=[];
+  if(vr&&vr.c>0){
+    var r=sma>0?vr.c/sma:null,abs=b==="NDX"?REG.vxAbs[0]:REG.vxAbs[1];
+    if(r!=null){lvl=r<REG.vxRel[0]?0:r<REG.vxRel[1]?1:r<REG.vxRel[2]?2:3;}
+    if(vr.c>=abs)lvl=Math.max(lvl,2);
+    V.push(vx[1]+" "+nf(vr.c,1)+(r!=null?" ("+(r>=1?"+":"−")+nf(Math.abs(r-1)*100,0)+" % vs sa moyenne 20 j)":""));
+    if(isFinite(vr.ch)&&vr.ch>=REG.hausseVol){lvl++;V.push("en forte hausse aujourd'hui ("+"+"+nf(vr.ch,1)+" %)");}
+    else if(isFinite(vr.ch)&&vr.ch<=REG.baisseVol){lvl--;V.push("en forte baisse aujourd'hui (−"+nf(-vr.ch,1)+" %) : apaisement");}
+  }
   if(adr&&adr3&&adr3>adr*REG.ampForte){lvl++;V.push("amplitude des 3 dernières séances en hausse");}
   var ev=(S.cal||[]).filter(function(e){return e.imp==="hi"&&e.ts>now-5*60000;}).sort(function(a,c){return a.ts-c.ts;})[0]||null,evMin=ev?(ev.ts-now)/60000:null;
   if(ev&&evMin<=REG.annonceAlerte)lvl=Math.max(lvl,2);
-  var hot=0,N=S.news||{};Object.keys(N).forEach(function(k){if(k==="crypto"||!Array.isArray(N[k]))return;N[k].forEach(function(x){if(x&&x.ts&&now-x.ts<REG.newsFenetre*3600000&&CHAUD.test(String(x.title||"")+" "+String(x.fr||"")))hot++;});});
-  if(hot>=REG.newsSeuil){lvl++;V.push(hot+" titres sensibles en "+REG.newsFenetre+" h");}
+  /* titres sensibles : 2 dernières heures comparées à la moyenne par tranche de 2 h sur 24 h */
+  var hot=0,hot24=0,N=S.news||{},seen={};Object.keys(N).forEach(function(k){if(k==="crypto"||!Array.isArray(N[k]))return;N[k].forEach(function(x){if(!x||!x.ts)return;var t=String(x.title||"");if(seen[t])return;seen[t]=1;if(!CHAUD.test(t+" "+String(x.fr||"")))return;if(now-x.ts<24*3600000)hot24++;if(now-x.ts<REG.newsFenetre*3600000)hot++;});});
+  var hotAvg=hot24*REG.newsFenetre/24;
+  if(hot>=REG.newsMin&&hot>=hotAvg*REG.newsRatio){lvl++;V.push("news sensibles inhabituellement nombreuses");}
   lvl=Math.max(0,Math.min(3,lvl));
   var VL=[["up","CALME"],["neu","NORMAL"],["warn","AGITÉ"],["dn","TENDU"]][lvl];
 
   /* ---- sens : celui du Biais du jour (plan.js), qui inclut déjà la tendance ; à défaut, la tendance seule ---- */
   var a4=t4?t4.d:0,a1=t1?t1.d:0,bd=0,repli=!!(a4&&a1===-a4),src="tendance";
   var BJ=CK.plan&&CK.plan.bias?CK.plan.bias():null;
-  if(BJ&&BJ.lab){bd=BJ.lab[0]==="up"?1:BJ.lab[0]==="dn"?-1:0;src="biais du jour";}
+  var weak=false;if(BJ&&BJ.lab){bd=BJ.lab[0]==="up"?1:BJ.lab[0]==="dn"?-1:0;src="biais du jour";weak=!!BJ.weak;}
   else bd=a4||a1;
-  var dirTxt=bd>0?src+" acheteur":bd<0?src+" vendeur":src+" neutre";
+  var dirTxt=(bd>0?src+" acheteur":bd<0?src+" vendeur":src+" neutre")+(bd&&weak?" (faible)":"");
   repli=repli&&bd===a4;
 
   /* ---- agressivité : 0 défensive, 1 prudente, 2 normale, 3 offensive ---- */
@@ -136,14 +153,15 @@ function calc(b){
     if(topX||botX){ag=2;why.push(dirTxt+" : pas de direction, prix sur un extrême : jouer le rejet ou la cassure de l'extrême");}
     else{ag=1;why.push(dirTxt+" : pas de direction et prix au milieu du range : peu d'avantage");}
   }
+  if(weak&&ag>2){ag=2;why.push("biais faible : pas d'offensive");}
   if(repli&&ag>1){ag=Math.min(ag,topX||botX?2:1);why.push("le 1 h est en repli contre le 4 h");}
   if(conso!=null&&conso>=REG.ampConso&&ag>1){ag--;why.push("déjà "+nf(conso*100,0)+" % de l'amplitude moyenne parcourue");}
   if(lvl===2&&ag>1){ag--;why.push("volatilité agitée : taille réduite");}
-  if(lvl===3){ag=0;why.push("volatilité tendue");}
+  if(lvl===3){ag=0;why.push("marché bien plus nerveux que d'habitude : réduire la taille ou attendre");}
   if(ev&&evMin<=REG.annonceStop&&evMin>-5){ag=0;why.push("annonce forte "+(evMin>0?"dans "+Math.round(evMin)+" min":"en cours")+" : "+(ev.fr||ev.t||""));}
   var AG=[["dn","DÉFENSIVE"],["warn","PRUDENTE"],["neu","NORMALE"],["up","OFFENSIVE"]][ag];
   return {p:p,t1:t1,t4:t4,pos:pos,hi:hi,lo:lo,pdh:prev.h,pdl:prev.l,onh:onh,onl:onl,adr:adr,conso:conso,todayR:todayR,
-    vol:VL,V:V,ev:ev,evMin:evMin,hot:hot,ag:AG,why:why,ts:d.ts,last:last.t};
+    vol:VL,V:V,hotAvg:hotAvg,ev:ev,evMin:evMin,hot:hot,ag:AG,why:why,ts:d.ts,last:last.t};
 }
 
 var OPEN=false;
@@ -151,6 +169,7 @@ function render(){
   var host=u.$("lec");if(!host)return;
   var b=sym(),z=calc(b),ds=disp(),name=ds==="NDX"?"Nasdaq 100":ds==="SPX"?"S&P 500":ds;
   if(!z){host.innerHTML='<div class="empty">'+(D[b]&&D[b].err?"Bougies OKX indisponibles pour l'instant, nouvel essai dans 2 min…":"Calcul de la lecture marché…")+'</div>';host._h=null;return;}
+  var off=FT.is(ds)?FT.info(ds,z.p).v:0;
   var g1=tLab(z.t1),g4=tLab(z.t4),mk=Math.max(0,Math.min(100,z.pos*100));
   var evTxt=z.ev?('<span class="lec-ev'+(z.evMin<=REG.annonceAlerte?' warn':'')+'">⚠ '+hm(z.ev.ts)+' · '+esc(z.ev.fr||z.ev.t||"")+(z.evMin>0&&z.evMin<180?' (dans '+Math.round(z.evMin)+' min)':'')+'</span>'):'';
   var out='<div class="lec kc kc-'+z.ag[0]+(OPEN?' open':'')+'">'+
@@ -158,15 +177,15 @@ function render(){
     '<div class="lec-big"><span class="x-k">Agressivité</span><b class="lec-lab '+z.ag[0]+'">'+z.ag[1]+'</b></div>'+
     '<ul class="lec-why">'+z.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join("")+'</ul>'+
     '<div class="lec-row"><span class="x-k">Tendance</span><span class="lec-t"><em>4 h</em> <b class="'+g4[0]+'">'+g4[1]+'</b></span><span class="lec-t"><em>1 h</em> <b class="'+g1[0]+'">'+g1[1]+'</b></span></div>'+
-    '<div class="lec-row lec-rg"><span class="x-k">Range '+REG.jours+' j</span><div class="lec-bar" title="Bas '+nf(z.lo,0)+' · Haut '+nf(z.hi,0)+'"><i style="left:'+mk.toFixed(1)+'%"></i></div><b class="mono">'+nf(mk,0)+' %</b></div>'+
+    '<div class="lec-row lec-rg"><span class="x-k">Range '+REG.jours+' j</span><span class="lec-bd mono">'+nf(z.lo+off,0)+'</span><div class="lec-bar"><i style="left:'+mk.toFixed(1)+'%"></i></div><span class="lec-bd mono">'+nf(z.hi+off,0)+'</span><b class="mono">'+nf(mk,0)+' %</b></div>'+
     '<div class="lec-row"><span class="x-k">Volatilité</span><b class="lec-v '+z.vol[0]+'">'+z.vol[1]+'</b><span class="lec-vd">'+esc(z.V.join(" · "))+'</span></div>'+
     '<div class="lec-row lec-sub"><span>Amplitude du jour '+(z.adr?nf(z.todayR,0)+' pts = <b class="mono">'+nf(z.conso*100,0)+' %</b> de la moyenne ('+nf(z.adr,0)+' pts)':'—')+'</span>'+
-      '<span>Titres sensibles ('+REG.newsFenetre+' h) : <b class="mono">'+z.hot+'</b></span></div>'+evTxt+
+      '<span>News sensibles ('+REG.newsFenetre+' h) : <b class="mono">'+z.hot+'</b> (habituel ≈ '+nf(z.hotAvg,0)+')</span></div>'+evTxt+
     '<button type="button" class="kc-q" data-lecq aria-expanded="'+OPEN+'" title="À quoi ça sert ?">?</button>'+
     '<div class="kc-help"><span class="x-k">Comment c\'est calculé</span>'+
       '<p><b>Tendance</b> : sur les bougies 4 h et 1 h, trois votes : prix au-dessus ou sous la moyenne '+REG.ema+', pente de cette moyenne, sommets et creux montants ou descendants. 2 votes sur 3 dans le même sens = tendance, sinon range. 4 h : '+esc(z.t4?z.t4.why:"—")+'. 1 h : '+esc(z.t1?z.t1.why:"—")+'.</p>'+
       '<p><b>Range</b> : position du prix entre le plus bas ('+nf(z.lo,0)+') et le plus haut ('+nf(z.hi,0)+') des '+REG.jours+' dernières séances (0 % = au plus bas). Les plus hauts et plus bas d\'hier et de la nuit sont dans le bloc Niveaux du jour.</p>'+
-      '<p><b>Volatilité</b> : niveau du '+VOLX[b][1]+', amplitude récente des séances, annonces fortes de l\'agenda et nombre de titres liés à la géopolitique ou à la Fed (tarifs, guerre, Iran, Chine, Powell, Trump…) dans les news du Desk.</p>'+
+      '<p><b>Volatilité</b> : le '+VOLX[b][1]+' comparé à sa propre moyenne 20 jours (et non à un chiffre fixe), sa variation du jour, l\'amplitude récente des séances, annonces fortes de l\'agenda et nombre de titres liés à la géopolitique ou à la Fed (tarifs, guerre, Iran, Chine, Powell, Trump…) des 2 dernières heures, comparé à leur rythme habituel sur 24 h.</p>'+
       '<p><b>Agressivité</b> : croise le sens du Biais du jour (qui compte déjà la tendance 4 h / 1 h), la place restante dans le range et la volatilité. Les seuils se règlent dans <code>REG</code> en haut de <code>lec.js</code>.</p>'+
       '<p>Prix : perpétuel OKX de l\'indice, en direct. Une grille de lecture pour cadrer ta séance, pas un signal : le déclenchement reste sur ton DOM.</p></div>'+
   '</div>';
@@ -176,7 +195,7 @@ function render(){
 CK.lec={boot:function(){
   var host=u.$("lec");if(!host)return;
   host.addEventListener("click",function(e){if(!e.target.closest("[data-lecq]"))return;OPEN=!OPEN;host._h=null;render();});
-  function all(){load("NDX");load("SPX");}
+  function all(){load("NDX");load("SPX");loadVS();}
   all();setInterval(function(){if(!document.hidden)all();},120000);
   setInterval(render,5000);
 },render:render,calc:calc,REG:REG,trend:function(b){var d=D[b];if(!d||!d.h1)return null;return {t1:trend(d.h1),t4:trend(to4h(d.h1))};}};
