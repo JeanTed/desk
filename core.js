@@ -223,7 +223,7 @@ function paintMacroStrip(){
 }
 
 /* ---------------- Macro : scanner TradingView (en direct) ---------------- */
-var TVS={DXY:"TVC:DXY",US10Y:"TVC:US10Y",US05Y:"TVC:US05Y",ZN:"CBOT:ZN1!",NDX:"NASDAQ:NDX",SPX:"SP:SPX",VIX:"TVC:VIX",GOLD:"TVC:GOLD",DJI:"TVC:DJI",RUT:"TVC:RUT",BRENT:"TVC:UKOIL",MNQ:"CME_MINI:MNQ1!",MES:"CME_MINI:MES1!"};
+var TVS={DXY:"TVC:DXY",US10Y:"TVC:US10Y",US05Y:"TVC:US05Y",ZN:"CBOT:ZN1!",NDX:"NASDAQ:NDX",SPX:"SP:SPX",VIX:"TVC:VIX",GOLD:"TVC:GOLD",DJI:"DJ:DJI",RUT:"TVC:RUT",BRENT:"FX:UKOIL",MNQ:"CME_MINI:MNQ1!",MES:"CME_MINI:MES1!"};
 CK.TVS=TVS;
 var TV_COLS=["close","change","SMA20","SMA50","SMA200","Perf.W","Perf.1M","High.3M","Low.3M","ADX"];
 function loadMacro(){

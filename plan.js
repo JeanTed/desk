@@ -138,7 +138,9 @@ function render(){
 }
 
 /* ---------------- 2. Contexte : volatilité, taux, poids lourds ---------------- */
-var CTX=[["VIX","VIX","TVC:VIX"],["VXN","VXN (volatilité Nasdaq)","CBOE:VXN"],["US05Y","Taux 5 ans","TVC:US05Y"],["US10Y","Taux 10 ans","TVC:US10Y"],["DXY","Dollar (DXY)","TVC:DXY"],["DJI","Dow Jones","TVC:DJI"],["RUT","Russell 2000","TVC:RUT"],["BRENT","Brent (pétrole, $)","TVC:UKOIL"],["GOLD","Or (once, $)","TVC:GOLD"],["NQ","Future NQ","CME_MINI:NQ1!"],["ES","Future ES","CME_MINI:ES1!"]];
+var CTX=[["VIX","VIX","TVC:VIX"],["VXN","VXN (volatilité Nasdaq)","CBOE:VXN"],["US05Y","Taux 5 ans","TVC:US05Y"],["US10Y","Taux 10 ans","TVC:US10Y"],["DXY","Dollar (DXY)","TVC:DXY"],["DJI","Dow Jones","DJ:DJI"],["RUT","Russell 2000","TVC:RUT"],["BRENT","Brent (pétrole, $)","FX:UKOIL"],["GOLD","Or (once, $)","TVC:GOLD"],["NQ","Future NQ","CME_MINI:NQ1!"],["ES","Future ES","CME_MINI:ES1!"]];
+/* indices au comptant et volatilité : ne cotent que pendant la séance US (15 h 30–22 h Paris) */
+var CASHX={"NASDAQ:NDX":1,"SP:SPX":1,"DJ:DJI":1,"TVC:RUT":1,"TVC:VIX":1,"CBOE:VXN":1};
 var CURVE=[["2 ans","TVC:US02Y"],["5 ans","TVC:US05Y"],["10 ans","TVC:US10Y"],["30 ans","TVC:US30Y"]];
 /* poids lourds de chaque indice : [code, nom, symbole TradingView] */
 var BIGS={
@@ -155,7 +157,7 @@ function loadCtx(){
 /* Lecture inter-marchés du jour : pétrole, taux, dollar, or, VIX et Nasdaq, lus avec les règles classiques (mécanique, pas une prévision) */
 function lecture(){
   function ch(sym){var r=CX.rows[sym];return r&&isFinite(r.ch)?r.ch:null;}
-  var nd=ch("NASDAQ:NDX"),oil=ch("TVC:UKOIL"),gold=ch("TVC:GOLD"),dx=ch("TVC:DXY"),vx=ch("TVC:VIX"),r10=CX.rows["TVC:US10Y"],bp=r10&&isFinite(r10.ch)?(r10.c-r10.c/(1+r10.ch/100))*100:null;
+  var nd=ch("NASDAQ:NDX"),oil=ch("FX:UKOIL"),gold=ch("TVC:GOLD"),dx=ch("TVC:DXY"),vx=ch("TVC:VIX"),r10=CX.rows["TVC:US10Y"],bp=r10&&isFinite(r10.ch)?(r10.c-r10.c/(1+r10.ch/100))*100:null;
   if(nd==null||oil==null)return null;
   var L=[],sc=0,n=0;
   function f(v,d){return (v>0?"+":v<0?"−":"")+nf(Math.abs(v),d)+" %";}
@@ -394,7 +396,8 @@ function renderCtx(){
   var sg=seg();if(!CX.ts){host.innerHTML=sg+'<div class="empty">Chargement du contexte…</div>';return;}
   function tile(x){var r=CX.rows[x[2]];if(!r)return '<div class="ctx-t"><span class="x-k">'+esc(x[1])+'</span><b class="mono">—</b></div>';
     var isY=x[0]==="US10Y"||x[0]==="US05Y",v=isY?nf(r.c,3)+" %":px(r.c),c=isY?(function(){var bp=r.c-r.c/(1+(r.ch||0)/100);return (bp>=0?"+":"−")+nf(Math.abs(bp*100),1)+" pb";})():pct(r.ch);
-    return '<div class="ctx-t"><span class="x-k">'+esc(x[1])+'</span><b class="mono">'+v+'</b><span class="mono '+u.cls(r.ch)+'">'+c+'</span></div>';}
+    var old=!FT.cash()&&CASHX[x[2]];
+    return '<div class="ctx-t"><span class="x-k">'+esc(x[1])+'</span><b class="mono">'+v+'</b><span class="mono '+u.cls(r.ch)+'">'+c+'</span>'+(old?'<span class="ctx-old" title="Marché au comptant fermé : prix et variation de la dernière séance US">séance d\'hier</span>':'')+'</div>';}
   var big=BIGS[FT.base(ctxSym())].map(function(x){return {n:x[1],s:x[0],r:CX.rows[x[2]]};}).filter(function(x){return x.r;}).sort(function(a,b){return b.r.ch-a.r.ch;});
   var maxA=Math.max.apply(null,big.map(function(x){return Math.abs(x.r.ch);}).concat([.5]));
   var avg=big.length?big.reduce(function(s,x){return s+x.r.ch;},0)/big.length:null;

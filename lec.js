@@ -117,8 +117,8 @@ function calc(b){
     if(r!=null){lvl=r<REG.vxRel[0]?0:r<REG.vxRel[1]?1:r<REG.vxRel[2]?2:3;}
     if(vr.c>=abs)lvl=Math.max(lvl,2);
     V.push(vx[1]+" "+nf(vr.c,1)+(r!=null?" ("+(r>=1?"+":"−")+nf(Math.abs(r-1)*100,0)+" % vs sa moyenne 20 j)":""));
-    if(isFinite(vr.ch)&&vr.ch>=REG.hausseVol){lvl++;V.push("en forte hausse aujourd'hui ("+"+"+nf(vr.ch,1)+" %)");}
-    else if(isFinite(vr.ch)&&vr.ch<=REG.baisseVol){lvl--;V.push("en forte baisse aujourd'hui (−"+nf(-vr.ch,1)+" %) : apaisement");}
+    if(isFinite(vr.ch)&&vr.ch>=REG.hausseVol){lvl++;V.push("en forte hausse "+(FT.cash()?"aujourd'hui":"à la dernière séance")+" (+"+nf(vr.ch,1)+" %)");}
+    else if(isFinite(vr.ch)&&vr.ch<=REG.baisseVol){lvl--;V.push("en forte baisse "+(FT.cash()?"aujourd'hui":"à la dernière séance")+" (−"+nf(-vr.ch,1)+" %) : apaisement");}
   }
   if(adr&&adr3&&adr3>adr*REG.ampForte){lvl++;V.push("amplitude des 3 dernières séances en hausse");}
   var ev=(S.cal||[]).filter(function(e){return e.imp==="hi"&&e.ts>now-5*60000;}).sort(function(a,c){return a.ts-c.ts;})[0]||null,evMin=ev?(ev.ts-now)/60000:null;

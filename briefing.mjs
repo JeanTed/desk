@@ -29,12 +29,16 @@ const crypto = /\b(bitcoin\w*|btc|ethereum|ether|eth|crypto\w*|solana|xrp|ripple
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 
 async function snapshot() {
-  const T = { NDX: "NASDAQ:NDX", SPX: "SP:SPX", DOW: "TVC:DJI", RUSSELL: "TVC:RUT", BRENT: "TVC:UKOIL", OR: "TVC:GOLD", DOLLAR: "TVC:DXY", TAUX10: "TVC:US10Y", TAUX5: "TVC:US05Y", VIX: "TVC:VIX", VXN: "CBOE:VXN" };
+  const T = { NDX: "NASDAQ:NDX", SPX: "SP:SPX", DOW: "DJ:DJI", RUSSELL: "TVC:RUT", BRENT: "FX:UKOIL", OR: "TVC:GOLD", DOLLAR: "TVC:DXY", TAUX10: "TVC:US10Y", TAUX5: "TVC:US05Y", VIX: "TVC:VIX", VXN: "CBOE:VXN", FUTURE_NQ: "CME_MINI:NQ1!", FUTURE_ES: "CME_MINI:ES1!" };
+  // Hors séance US (9 h 30–16 h New York), les indices au comptant et le VIX/VXN montrent la variation de la DERNIÈRE séance clôturée
+  const ny = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).reduce((o, p) => (o[p.type] = p.value, o), {});
+  const m = +ny.hour * 60 + +ny.minute, ouvert = ny.weekday !== "Sat" && ny.weekday !== "Sun" && m >= 570 && m < 960;
+  const cash = new Set(["NDX", "SPX", "DOW", "RUSSELL", "VIX", "VXN"]);
   try {
     const j = await getJSON("https://scanner.tradingview.com/global/scan", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
       body: JSON.stringify({ symbols: { tickers: Object.values(T) }, columns: ["close", "change"] }) }, 12000);
     const by = {}; (j.data || []).forEach(o => { by[o.s] = o.d; });
-    return Object.entries(T).map(([k, s]) => by[s] ? `${k}: ${Number(by[s][0]).toFixed(2)} (${Number(by[s][1]).toFixed(2)} % sur la journée)` : null).filter(Boolean);
+    return Object.entries(T).map(([k, s]) => by[s] ? `${k}: ${Number(by[s][0]).toFixed(2)} (${Number(by[s][1]).toFixed(2)} % ${cash.has(k) && !ouvert ? "lors de la DERNIÈRE séance US, clôturée (ce n'est pas la variation d'aujourd'hui)" : k.startsWith("FUTURE") ? "depuis la clôture de la veille, en direct" : "sur la journée"})` : null).filter(Boolean);
   } catch { return []; }
 }
 
@@ -66,7 +70,7 @@ Explique ce qui se passe dans le monde (géopolitique, Fed, Maison-Blanche, éne
 Règles : ne cite que des faits présents dans les données ; n'invente aucun chiffre ; pas de conseil d'achat ou de vente ; reste prudent si les données se contredisent ; ne parle pas de crypto.
 Réponds par un JSON strict : {"biais":"porteur"|"plutôt porteur"|"neutre"|"mitigé"|"plutôt prudent"|"prudent","titre":"une phrase (max 120 caractères)","resume":"3 à 5 phrases","points":["3 à 6 points clés, une phrase chacun"],"risques":["2 à 4 événements ou niveaux à surveiller"]}
 
-PRIX DU JOUR :
+PRIX (lis bien la période de chaque variation ; avant l'ouverture US de 15 h 30 Paris, le mouvement du jour se lit sur FUTURE_NQ / FUTURE_ES) :
 ${snap.join("\n") || "indisponibles"}
 
 CORRÉLATIONS MESURÉES :
